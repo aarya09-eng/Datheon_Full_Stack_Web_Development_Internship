@@ -1,0 +1,30 @@
+CREATE DATABASE IF NOT EXISTS live_poll;
+USE live_poll;
+
+CREATE TABLE IF NOT EXISTS polls (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  question VARCHAR(255) NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS poll_options (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  poll_id BIGINT UNSIGNED NOT NULL,
+  option_text VARCHAR(120) NOT NULL,
+  display_order INT NOT NULL DEFAULT 0,
+  CONSTRAINT fk_options_poll FOREIGN KEY (poll_id) REFERENCES polls(id) ON DELETE CASCADE,
+  UNIQUE KEY uq_poll_option_text (poll_id, option_text)
+);
+
+CREATE TABLE IF NOT EXISTS votes (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  poll_id BIGINT UNSIGNED NOT NULL,
+  option_id BIGINT UNSIGNED NOT NULL,
+  voter_token CHAR(64) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_votes_poll FOREIGN KEY (poll_id) REFERENCES polls(id) ON DELETE CASCADE,
+  CONSTRAINT fk_votes_option FOREIGN KEY (option_id) REFERENCES poll_options(id) ON DELETE CASCADE,
+  UNIQUE KEY uq_one_vote_per_browser (poll_id, voter_token),
+  KEY idx_votes_option (option_id)
+);
